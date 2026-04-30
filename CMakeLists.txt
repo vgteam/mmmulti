@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION 3.22)
 
 # Project's name
 project(mmmulti)
+
+include(FetchContent)
+
 # We build using c++17
 set(CMAKE_CXX_STANDARD 17)
 
@@ -83,6 +86,7 @@ FetchContent_Declare(paryfor
 )
 
 # In-place Parallel Super Scalar Samplesort (IPS⁴o), header only
+set(IPS4O_DISABLE_PARALLEL "Disable parallel code of IPS4o" ON)
 FetchContent_Declare(ips4o
     GIT_REPOSITORY https://github.com/ips4o/ips4o.git
     GIT_TAG        08a5b926ee65cef19139057c6bde02bb5542c1cb
