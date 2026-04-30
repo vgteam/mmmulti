@@ -39,58 +39,65 @@ include(${CMAKE_ROOT}/Modules/ExternalProject.cmake)
 # The cost of this is that we have to re-configure on every build if we do update.
 
 # sdsl-lite (full build using its cmake config)
-ExternalProject_Add(sdsl-lite
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps/sdsl-lite"
-  CMAKE_ARGS "${CMAKE_ARGS};-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>"
-  UPDATE_COMMAND ""
-  INSTALL_COMMAND "")
-ExternalProject_Get_property(sdsl-lite INSTALL_DIR)
-set(sdsl-lite_INCLUDE "${INSTALL_DIR}/src/sdsl-lite-build/include")
-set(sdsl-lite-divsufsort_INCLUDE "${INSTALL_DIR}/src/sdsl-lite-build/external/libdivsufsort/include")
-set(sdsl-lite_LIB "${INSTALL_DIR}/src/sdsl-lite-build/lib")
-set(sdsl-lite-divsufsort_LIB "${INSTALL_DIR}/src/sdsl-lite-build/external/libdivsufsort/lib")
+FetchContent_Declare(sdsl-lite
+    GIT_REPOSITORY https://github.com/vgteam/sdsl-lite.git
+    GIT_TAG        vg-cmake-hublabel
+    EXCLUDE_FROM_ALL
+)
+
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Do not build a shared library for libdivsufsort")
+set(BUILD_EXAMPLES OFF CACHE BOOL "Do not build libdivsufsort example")
+set(BUILD_DIVSUFSORT64 ON CACHE BOOL "Build libdivsufsort in 64-bits mode")
+FetchContent_Declare(libdivsufsort
+    GIT_REPOSITORY https://github.com/vgteam/libdivsufsort.git
+    GIT_TAG        5ad79590572480e6d480703db99f070739f06961
+    EXCLUDE_FROM_ALL
+)
 
 # DYNAMIC (full build using its cmake config)
-ExternalProject_Add(dynamic
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps/DYNAMIC"
-  UPDATE_COMMAND ""
-  INSTALL_COMMAND ""
-  BUILD_COMMAND ""
-  CONFIGURE_COMMAND "")
-ExternalProject_Get_property(dynamic SOURCE_DIR)
-set(dynamic_INCLUDE "${SOURCE_DIR}/include")
+FetchContent_Declare(dynamic
+    GIT_REPOSITORY https://github.com/vgteam/DYNAMIC.git
+    GIT_TAG        095dc9dba0e9a775cbf2cea1cefc0896ce3217a2
+    EXCLUDE_FROM_ALL
+)
 
-ExternalProject_Add(hopscotch_map
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps/hopscotch-map"
-  UPDATE_COMMAND ""
-  INSTALL_COMMAND ""
-  BUILD_COMMAND ""
-  CONFIGURE_COMMAND "")
-ExternalProject_Get_property(hopscotch_map SOURCE_DIR)
-set(hopscotch_map_INCLUDE "${SOURCE_DIR}/include")
-
-# In-place Parallel Super Scalar Samplesort (IPS⁴o), header only
-add_subdirectory(${CMAKE_SOURCE_DIR}/deps/ips4o)
+FetchContent_Declare(hopscotch_map
+    GIT_REPOSITORY https://github.com/Tessil/hopscotch-map.git
+    GIT_TAG        2bdc14c19e2fdfd000dc8649fa1b60f9d2810ce7
+    EXCLUDE_FROM_ALL
+)
 
 # atomic queue
-ExternalProject_Add(atomicqueue
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps/atomic_queue/include/atomic_queue"
-  UPDATE_COMMAND ""
-  INSTALL_COMMAND ""
-  BUILD_COMMAND ""
-  CONFIGURE_COMMAND "")
-ExternalProject_Get_property(atomicqueue SOURCE_DIR)
-set(atomicqueue_INCLUDE "${SOURCE_DIR}/")
+FetchContent_Declare(atomic_queue
+    GIT_REPOSITORY https://github.com/max0x7ba/atomic_queue.git
+    GIT_TAG        f68d9800936d15484c05d583c74060fb3811d8f8
+    EXCLUDE_FROM_ALL
+)
 
 # paryfor parallel_for
-ExternalProject_Add(paryfor
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps/paryfor"
-  UPDATE_COMMAND ""
-  INSTALL_COMMAND ""
-  BUILD_COMMAND ""
-  CONFIGURE_COMMAND "")
-ExternalProject_Get_property(paryfor SOURCE_DIR)
-set(paryfor_INCLUDE "${SOURCE_DIR}")
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+FetchContent_Declare(paryfor
+    GIT_REPOSITORY https://github.com/ekg/paryfor.git
+    GIT_TAG        2383b62f53175950a5fcd75bdf6d68774311b496
+    EXCLUDE_FROM_ALL
+)
+
+# In-place Parallel Super Scalar Samplesort (IPS⁴o), header only
+FetchContent_Declare(ips4o
+    GIT_REPOSITORY https://github.com/ips4o/ips4o.git
+    GIT_TAG        08a5b926ee65cef19139057c6bde02bb5542c1cb
+    EXCLUDE_FROM_ALL
+)
+
+FetchContent_MakeAvailable(
+  sdsl-lite
+  libdivsufsort
+  dynamic
+  hopscotch_map
+  atomic_queue
+  paryfor
+  ips4o
+)
 
 # taywee's C++ args library, header only
 set(tayweeargs_INCLUDE deps/args)
@@ -103,40 +110,38 @@ add_subdirectory(deps/mio)
 add_executable(mmmulti
   ${CMAKE_SOURCE_DIR}/src/main.cpp
   )
-add_dependencies(mmmulti sdsl-lite)
-add_dependencies(mmmulti dynamic)
 add_dependencies(mmmulti atomicqueue)
 add_dependencies(mmmulti paryfor)
 
 target_include_directories(mmmulti PUBLIC
   "${CMAKE_SOURCE_DIR}/src"
-  "${sdsl-lite_INCLUDE}"
-  "${sdsl-lite-divsufsort_INCLUDE}"
-  "${dynamic_INCLUDE}"
   "${atomicqueue_INCLUDE}"
   "${paryfor_INCLUDE}"
   "${tayweeargs_INCLUDE}")
   
 # macOS doesn't want you to link in libatomic this way
 if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-  target_link_libraries(mmmulti
-    "${sdsl-lite_LIB}/libsdsl.a"
-    "${sdsl-lite-divsufsort_LIB}/libdivsufsort.a"
-    "${sdsl-lite-divsufsort_LIB}/libdivsufsort64.a"
+  target_link_libraries(mmmulti PRIVATE
+    sdsl
+    divsufsort divsufsort64
+    dynamic
+    tsl::hopscotch_map 
+    atomic_queue
     Threads::Threads
     ips4o
     mio
-    )
+  )
 elseif (TRUE)
-  target_link_libraries(mmmulti
-    "${sdsl-lite_LIB}/libsdsl.a"
-    "${sdsl-lite-divsufsort_LIB}/libdivsufsort.a"
-    "${sdsl-lite-divsufsort_LIB}/libdivsufsort64.a"
-    "-latomic"
+  target_link_libraries(mmmulti PRIVATE
+    sdsl
+    divsufsort divsufsort64
+    dynamic
+    tsl::hopscotch_map 
+    atomic_queue
     Threads::Threads
     ips4o
     mio
-    )
+  )
 endif()
 
 
