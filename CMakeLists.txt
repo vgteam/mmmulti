@@ -14,11 +14,15 @@ set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 
 # Use all standard-compliant optimizations
-set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -mcx16 -g")
-set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -mcx16 -g")
+set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -g")
+set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -g")
 # for debugging, unset and run with ASAN_OPTIONS=detect_leaks=1:symbolize=1 LSAN_OPTIONS=verbosity=1:log_threads=1
-#set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O -mcx16 -g -fsanitize=address")
-#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O -mcx16 -g -fsanitize=address")
+#set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O -g -fsanitize=address")
+#set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O -g -fsanitize=address")
+# arm64 doesn't support mcx16 flag
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i686")
+  add_compile_options(-mcx16)
+endif()
 
 # Set the output folder where your program will be created
 set(CMAKE_BINARY_DIR ${CMAKE_SOURCE_DIR}/bin)
@@ -93,6 +97,12 @@ FetchContent_Declare(ips4o
     EXCLUDE_FROM_ALL
 )
 
+FetchContent_Declare(mio
+    GIT_REPOSITORY https://github.com/vimpunk/mio.git
+    GIT_TAG        8b6b7d878c89e81614d05edca7936de41ccdd2da
+    EXCLUDE_FROM_ALL
+)
+
 FetchContent_MakeAvailable(
   sdsl-lite
   libdivsufsort
@@ -101,52 +111,59 @@ FetchContent_MakeAvailable(
   atomic_queue
   paryfor
   ips4o
+  mio
 )
 
 # taywee's C++ args library, header only
 set(tayweeargs_INCLUDE deps/args)
 
-add_subdirectory(deps/mio)
-
 #set(CMAKE_BUILD_TYPE Release)
 
 # set up our target executable and specify its dependencies and includes
 add_executable(mmmulti
-  ${CMAKE_SOURCE_DIR}/src/main.cpp
-  )
-add_dependencies(mmmulti atomicqueue)
-add_dependencies(mmmulti paryfor)
+  src/main.cpp
+)
 
 target_include_directories(mmmulti PUBLIC
-  "${CMAKE_SOURCE_DIR}/src"
-  "${atomicqueue_INCLUDE}"
-  "${paryfor_INCLUDE}"
-  "${tayweeargs_INCLUDE}")
+  "src"
+  "${tayweeargs_INCLUDE}"
+)
+
+# mmmulti library
+add_library(mmmulti_lib STATIC
+  src/main.cpp
+)
+target_include_directories(mmmulti_lib PUBLIC
+  src
+  ${tayweeargs_INCLUDE}
+)
+
+target_link_libraries(mmmulti_lib PRIVATE
+  sdsl
+  divsufsort divsufsort64
+  dynamic
+  tsl::hopscotch_map 
+  atomic_queue
+  Threads::Threads
+  ips4o
+  mio-headers
+  mio
+)
   
-# macOS doesn't want you to link in libatomic this way
-if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-  target_link_libraries(mmmulti PRIVATE
-    sdsl
-    divsufsort divsufsort64
-    dynamic
-    tsl::hopscotch_map 
-    atomic_queue
-    Threads::Threads
-    ips4o
-    mio
-  )
-elseif (TRUE)
-  target_link_libraries(mmmulti PRIVATE
-    sdsl
-    divsufsort divsufsort64
-    dynamic
-    tsl::hopscotch_map 
-    atomic_queue
-    Threads::Threads
-    ips4o
-    mio
-  )
-endif()
+
+target_link_libraries(mmmulti PRIVATE
+  sdsl
+  divsufsort divsufsort64
+  dynamic
+  tsl::hopscotch_map 
+  atomic_queue
+  Threads::Threads
+  ips4o
+  mio-headers
+  mio
+)
+
+
 
 
 if (APPLE)
