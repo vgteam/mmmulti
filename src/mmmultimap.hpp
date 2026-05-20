@@ -20,7 +20,7 @@
 
 #include "sdsl/bit_vectors.hpp"
 #include "ips4o.hpp"
-#include "atomic_queue.h"
+#include <atomic_queue/atomic_queue.h>
 
 namespace mmmulti {
 
