@@ -84,8 +84,8 @@ FetchContent_Declare(atomic_queue
 # paryfor parallel_for
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 FetchContent_Declare(paryfor
-    GIT_REPOSITORY https://github.com/ekg/paryfor.git
-    GIT_TAG        2383b62f53175950a5fcd75bdf6d68774311b496
+    GIT_REPOSITORY https://github.com/electricEpilith/paryfor.git
+    GIT_TAG        0a62fee64d632119ae8b901ef707e91062afcc1f
     EXCLUDE_FROM_ALL
 )
 
