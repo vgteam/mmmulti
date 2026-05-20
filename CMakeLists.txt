@@ -11,6 +11,7 @@ include(FetchContent)
 set(CMAKE_CXX_STANDARD 17)
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(OpenMP REQUIRED)
 find_package(Threads REQUIRED)
 
 # Use all standard-compliant optimizations
@@ -90,10 +91,9 @@ FetchContent_Declare(paryfor
 )
 
 # In-place Parallel Super Scalar Samplesort (IPS⁴o), header only
-set(IPS4O_DISABLE_PARALLEL "Disable parallel code of IPS4o" ON)
 FetchContent_Declare(ips4o
-    GIT_REPOSITORY https://github.com/ips4o/ips4o.git
-    GIT_TAG        08a5b926ee65cef19139057c6bde02bb5542c1cb
+    GIT_REPOSITORY https://github.com/electricEpilith/ips4o.git
+    GIT_TAG        2af2fd6899e04fe9158d65ee6247be92df45be7d
     EXCLUDE_FROM_ALL
 )
 
@@ -138,7 +138,11 @@ target_include_directories(mmmulti_lib PUBLIC
   ${tayweeargs_INCLUDE}
 )
 
+#needed for ips4o (needs to be PUBLIC)
+target_link_libraries(mmmulti_lib PUBLIC OpenMP::OpenMP_CXX)
+
 target_link_libraries(mmmulti_lib PRIVATE
+  paryfor
   sdsl
   divsufsort divsufsort64
   dynamic
@@ -152,12 +156,14 @@ target_link_libraries(mmmulti_lib PRIVATE
   
 
 target_link_libraries(mmmulti PRIVATE
+  paryfor
   sdsl
   divsufsort divsufsort64
   dynamic
   tsl::hopscotch_map 
   atomic_queue
   Threads::Threads
+  OpenMP::OpenMP_CXX
   ips4o
   mio-headers
   mio
